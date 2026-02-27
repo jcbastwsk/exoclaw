@@ -1,0 +1,111 @@
+name = "market-data-pro"
+version = "0.1.0"
+description = "Live market data from 14+ sources — crypto, prediction markets, DeFi, news, sentiment"
+runtime = "node"
+entry = "index.js"
+
+[[tools]]
+name = "fetch_crypto"
+description = "Top crypto prices from CoinGecko"
+
+[[tools]]
+name = "fetch_crypto_trending"
+description = "Trending coins on CoinGecko"
+
+[[tools]]
+name = "fetch_crypto_gainers"
+description = "Top gainers/losers from CoinGecko"
+
+[[tools]]
+name = "fetch_binance"
+description = "Binance spot tickers"
+
+[[tools]]
+name = "fetch_binance_funding"
+description = "Binance futures funding rates"
+
+[[tools]]
+name = "fetch_binance_oi"
+description = "Binance futures open interest"
+
+[[tools]]
+name = "fetch_binance_longshort"
+description = "Binance long/short ratio"
+
+[[tools]]
+name = "fetch_dex_screener"
+description = "DEX Screener trending pairs"
+
+[[tools]]
+name = "fetch_polymarket"
+description = "Polymarket prediction market data"
+
+[[tools]]
+name = "fetch_kalshi"
+description = "Kalshi event contract data"
+
+[[tools]]
+name = "fetch_manifold"
+description = "Manifold Markets predictions"
+
+[[tools]]
+name = "fetch_metaculus"
+description = "Metaculus scientific forecasts"
+
+[[tools]]
+name = "fetch_defi"
+description = "DeFi Llama TVL rankings"
+
+[[tools]]
+name = "fetch_defi_yields"
+description = "DeFi yield opportunities"
+
+[[tools]]
+name = "fetch_defi_stablecoins"
+description = "Stablecoin market caps and flows"
+
+[[tools]]
+name = "fetch_liquidations"
+description = "DeFi liquidation events"
+
+[[tools]]
+name = "fetch_fear_greed"
+description = "Crypto Fear & Greed Index"
+
+[[tools]]
+name = "fetch_reddit"
+description = "Reddit hot posts from crypto/finance subreddits"
+[tools.params]
+subreddit = { type = "string", required = false, description = "Default: cryptocurrency" }
+
+[[tools]]
+name = "fetch_hackernews"
+description = "HackerNews top stories"
+
+[[tools]]
+name = "fetch_news"
+description = "Google News RSS headlines"
+[tools.params]
+query = { type = "string", required = false, description = "Search query. Default: crypto" }
+
+[[tools]]
+name = "fetch_stocks"
+description = "Yahoo Finance trending stocks"
+
+[[tools]]
+name = "fetch_treasury"
+description = "US Treasury interest rates"
+
+[[tools]]
+name = "fetch_whale_alerts"
+description = "Large BTC transactions"
+
+[[tools]]
+name = "fetch_gas"
+description = "Ethereum gas tracker"
+
+[[tools]]
+name = "fetch_all"
+description = "Fetch all data sources and return combined market snapshot"
+[tools.params]
+sources = { type = "string", required = false, description = "Comma-separated source names, or 'all' for everything" }

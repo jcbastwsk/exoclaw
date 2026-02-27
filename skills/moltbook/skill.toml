@@ -1,0 +1,26 @@
+name = "moltbook"
+version = "0.1.0"
+description = "Social posting to moltbook.com — rate-limited with queue"
+runtime = "node"
+entry = "index.js"
+
+[[tools]]
+name = "post"
+description = "Post a report to a moltbook submolt"
+[tools.params]
+submolt = { type = "string", required = true }
+title = { type = "string", required = true }
+content = { type = "string", required = true }
+
+[[tools]]
+name = "comment"
+description = "Comment on a moltbook post"
+[tools.params]
+post_id = { type = "string", required = true }
+content = { type = "string", required = true }
+
+[[tools]]
+name = "trending"
+description = "Get trending moltbook posts"
+[tools.params]
+limit = { type = "number", required = false }

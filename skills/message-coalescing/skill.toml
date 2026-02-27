@@ -1,0 +1,21 @@
+name = "message-coalescing"
+version = "0.1.0"
+description = "Batch rapid-fire messages before forwarding to an agent — ring buffer with configurable timeout"
+runtime = "node"
+entry = "index.js"
+
+[[tools]]
+name = "coalesce_messages"
+description = "Buffer an incoming message. Returns batched result after timeout expires or batch is full."
+[tools.params]
+channel = { type = "string", required = true, description = "Channel/agent ID to buffer messages for" }
+message = { type = "string", required = true, description = "The message content to buffer" }
+timeout_ms = { type = "number", required = false, description = "Coalescing timeout in ms (default 2000)" }
+max_batch = { type = "number", required = false, description = "Maximum messages per batch (default 10)" }
+sender = { type = "string", required = false, description = "Sender identifier" }
+
+[[tools]]
+name = "flush"
+description = "Force flush any buffered messages for a channel, returning them immediately"
+[tools.params]
+channel = { type = "string", required = true, description = "Channel/agent ID to flush" }

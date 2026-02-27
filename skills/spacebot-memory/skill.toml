@@ -1,0 +1,37 @@
+name = "spacebot-memory"
+version = "0.1.0"
+description = "Typed memory with 8 categories, knowledge graph edges, and hybrid RRF search over SQLite"
+runtime = "node"
+entry = "index.js"
+
+[[tools]]
+name = "memory_save"
+description = "Save a typed memory with category, content, importance, and optional graph edges"
+[tools.params]
+category = { type = "string", required = true, description = "One of: observation, strategy, prediction, lesson, directive, pattern, fact, experience" }
+content = { type = "string", required = true, description = "The memory content to store" }
+importance = { type = "number", required = false, description = "Importance score 0-1 (default 0.5)" }
+agent = { type = "string", required = false, description = "Agent name that owns this memory" }
+tags = { type = "string", required = false, description = "Comma-separated tags" }
+edges = { type = "string", required = false, description = "JSON array of {target_id, relation, weight} to create graph edges" }
+
+[[tools]]
+name = "memory_recall"
+description = "Search memories using hybrid RRF (keyword + recency + importance). Returns ranked results."
+[tools.params]
+query = { type = "string", required = true, description = "Search query string" }
+category = { type = "string", required = false, description = "Filter by category" }
+agent = { type = "string", required = false, description = "Filter by agent name" }
+limit = { type = "number", required = false, description = "Max results to return (default 10)" }
+recency_weight = { type = "number", required = false, description = "Weight for recency in RRF (default 0.3)" }
+importance_weight = { type = "number", required = false, description = "Weight for importance in RRF (default 0.3)" }
+keyword_weight = { type = "number", required = false, description = "Weight for keyword match in RRF (default 0.4)" }
+
+[[tools]]
+name = "memory_graph"
+description = "Query the knowledge graph — get connected nodes, edges by relation or weight threshold"
+[tools.params]
+node_id = { type = "number", required = false, description = "Memory ID to find connections for" }
+relation = { type = "string", required = false, description = "Filter edges by relation type" }
+min_weight = { type = "number", required = false, description = "Minimum edge weight threshold (default 0)" }
+limit = { type = "number", required = false, description = "Max edges to return (default 20)" }

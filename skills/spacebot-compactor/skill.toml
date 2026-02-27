@@ -1,0 +1,20 @@
+name = "spacebot-compactor"
+version = "0.1.0"
+description = "Context window management — monitors usage and triggers smart summarization with priority-based building"
+runtime = "node"
+entry = "index.js"
+
+[[tools]]
+name = "compact_context"
+description = "Summarize and compact a context string to fit within a token budget, preserving important content by priority"
+[tools.params]
+context = { type = "string", required = true, description = "The full context string to compact" }
+token_budget = { type = "number", required = false, description = "Target token budget (default 4096)" }
+priorities = { type = "string", required = false, description = "Comma-separated priority order. Default: directive,memory,self,scorecard,workers,intel" }
+preserve_recent = { type = "number", required = false, description = "Number of recent items to always keep (default 3)" }
+
+[[tools]]
+name = "get_context_stats"
+description = "Return current context usage stats — token estimates, section breakdown, compression ratio"
+[tools.params]
+context = { type = "string", required = true, description = "The context string to analyze" }

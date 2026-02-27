@@ -1,0 +1,19 @@
+name = "spacebot-cortex"
+version = "0.1.0"
+description = "Ambient cross-agent awareness — periodic briefing generation stored in shared memory"
+runtime = "node"
+entry = "index.js"
+
+[[tools]]
+name = "generate_briefing"
+description = "Generate a cross-agent awareness briefing from all recent agent outputs"
+[tools.params]
+reports = { type = "string", required = true, description = "JSON array of {agent, content, timestamp} report objects" }
+max_signals = { type = "number", required = false, description = "Maximum key signals to extract (default 10)" }
+focus_areas = { type = "string", required = false, description = "Comma-separated focus areas to prioritize (e.g. crypto,markets,sentiment)" }
+
+[[tools]]
+name = "get_briefing"
+description = "Get the latest cortex briefing, optionally filtered by recency"
+[tools.params]
+max_age_minutes = { type = "number", required = false, description = "Only return briefing if newer than N minutes (default 60)" }

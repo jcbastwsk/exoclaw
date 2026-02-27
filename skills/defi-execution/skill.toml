@@ -1,0 +1,99 @@
+name = "defi-execution"
+version = "0.1.0"
+description = "Keyless DeFi execution — DEX swaps, lending, bridging via wallet signatures only"
+runtime = "node"
+entry = "index.js"
+
+[dependencies]
+skills = ["custody"]
+
+[[tools]]
+name = "swap_tokens"
+description = "Swap tokens via best available DEX aggregator (Paraswap → KyberSwap → OpenOcean)"
+[tools.params]
+division = { type = "string", required = true }
+chain = { type = "string", required = true, description = "ethereum, base, or polygon" }
+src_token = { type = "string", required = true, description = "Source token address" }
+dest_token = { type = "string", required = true, description = "Destination token address" }
+amount_wei = { type = "string", required = true, description = "Amount in wei" }
+slippage_pct = { type = "number", required = false, description = "Slippage tolerance %. Default: 1" }
+
+[[tools]]
+name = "get_quote"
+description = "Get swap quote without executing"
+[tools.params]
+chain = { type = "string", required = true }
+src_token = { type = "string", required = true }
+dest_token = { type = "string", required = true }
+amount_wei = { type = "string", required = true }
+
+[[tools]]
+name = "supply_aave"
+description = "Supply tokens to Aave V3 lending pool"
+[tools.params]
+division = { type = "string", required = true }
+chain = { type = "string", required = true }
+token_address = { type = "string", required = true }
+amount_wei = { type = "string", required = true }
+
+[[tools]]
+name = "withdraw_aave"
+description = "Withdraw tokens from Aave V3"
+[tools.params]
+division = { type = "string", required = true }
+chain = { type = "string", required = true }
+token_address = { type = "string", required = true }
+amount_wei = { type = "string", required = true }
+
+[[tools]]
+name = "aave_position"
+description = "Get Aave lending position for a division"
+[tools.params]
+division = { type = "string", required = true }
+chain = { type = "string", required = true }
+
+[[tools]]
+name = "bridge"
+description = "Cross-chain bridge via Li.Fi"
+[tools.params]
+from_chain = { type = "string", required = true }
+to_chain = { type = "string", required = true }
+from_token = { type = "string", required = true }
+to_token = { type = "string", required = true }
+amount = { type = "string", required = true }
+division = { type = "string", required = true }
+
+[[tools]]
+name = "jupiter_quote"
+description = "Get Solana swap quote via Jupiter"
+[tools.params]
+input_mint = { type = "string", required = true }
+output_mint = { type = "string", required = true }
+amount = { type = "string", required = true }
+slippage_bps = { type = "number", required = false }
+
+[[tools]]
+name = "yield_opportunities"
+description = "Get top DeFi yield opportunities from DefiLlama"
+[tools.params]
+chain = { type = "string", required = false, description = "Default: Ethereum" }
+
+[[tools]]
+name = "staking_rates"
+description = "Get current ETH and SOL staking rates"
+
+[[tools]]
+name = "polymarket_markets"
+description = "Browse Polymarket prediction markets"
+[tools.params]
+query = { type = "string", required = false }
+limit = { type = "number", required = false }
+
+[[tools]]
+name = "polymarket_buy"
+description = "Buy shares on Polymarket"
+[tools.params]
+token_id = { type = "string", required = true }
+amount = { type = "string", required = true }
+price = { type = "string", required = true }
+side = { type = "string", required = false, description = "BUY or SELL. Default: BUY" }

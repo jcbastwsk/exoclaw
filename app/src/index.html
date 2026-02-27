@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ExoClaw</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+      background: #0a0a0a; color: #e0e0e0;
+      min-height: 100vh;
+    }
+    .header {
+      padding: 20px 24px;
+      border-bottom: 1px solid #1a1a1a;
+      display: flex; align-items: center; gap: 16px;
+      -webkit-app-region: drag;
+    }
+    .header h1 { font-size: 20px; font-weight: 600; color: #fff; }
+    .header .status { font-size: 12px; padding: 4px 8px; border-radius: 4px; background: #1a1a1a; }
+    .header .status.online { background: #0a2a0a; color: #4ade80; }
+    .header .status.offline { background: #2a0a0a; color: #f87171; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 16px; padding: 24px;
+    }
+    .card {
+      background: #111; border: 1px solid #1a1a1a; border-radius: 8px;
+      padding: 16px; min-height: 200px;
+    }
+    .card h2 { font-size: 14px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px; }
+    .card .value { font-size: 24px; font-weight: 700; color: #fff; }
+    .card .sub { font-size: 12px; color: #666; margin-top: 4px; }
+    .agents { display: flex; flex-wrap: wrap; gap: 8px; }
+    .agent-chip {
+      font-size: 11px; padding: 4px 10px; border-radius: 12px;
+      background: #1a1a1a; color: #aaa; border: 1px solid #222;
+    }
+    .agent-chip.active { background: #0a2a0a; color: #4ade80; border-color: #1a3a1a; }
+    .btn {
+      padding: 8px 16px; border-radius: 6px; border: 1px solid #333;
+      background: #1a1a1a; color: #fff; cursor: pointer; font-size: 13px;
+      -webkit-app-region: no-drag;
+    }
+    .btn:hover { background: #222; }
+    .btn.primary { background: #2563eb; border-color: #3b82f6; }
+    .btn.primary:hover { background: #1d4ed8; }
+    .btn.danger { background: #991b1b; border-color: #dc2626; }
+    pre { font-size: 11px; color: #888; white-space: pre-wrap; margin-top: 8px; max-height: 300px; overflow-y: auto; }
+    #log { font-family: 'SF Mono', 'Menlo', monospace; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>ExoClaw</h1>
+    <span id="daemon-status" class="status offline">Checking...</span>
+    <span id="cluster-status" class="status offline">Cluster: ?</span>
+    <div style="flex:1"></div>
+    <button class="btn primary" onclick="startDaemon()">Start</button>
+    <button class="btn danger" onclick="stopDaemon()">Stop</button>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Cluster</h2>
+      <div id="cluster-info">
+        <div class="value" id="node-count">—</div>
+        <div class="sub">nodes connected</div>
+        <pre id="models-list"></pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Agents</h2>
+      <div class="agents" id="agent-list"></div>
+    </div>
+
+    <div class="card" style="grid-column: span 2;">
+      <h2>Activity</h2>
+      <pre id="log">Waiting for data...</pre>
+    </div>
+  </div>
+
+  <script>
+    const { invoke } = window.__TAURI__.core;
+
+    const AGENTS = [
+      'loverhorse', 'arthur', 'brain', 'sentinel', 'scout',
+      'sales', 'creative', 'intel', 'publisher', 'treasurer',
+      'poly-bot', 'builder', 'archivist'
+    ];
+
+    async function refreshStatus() {
+      try {
+        const status = await invoke('get_status');
+        const el = document.getElementById('daemon-status');
+        el.textContent = status.daemon === 'running' ? 'Daemon: Running' : 'Daemon: Stopped';
+        el.className = 'status ' + (status.daemon === 'running' ? 'online' : 'offline');
+      } catch (e) {
+        document.getElementById('daemon-status').textContent = 'Error';
+      }
+
+      try {
+        const cluster = await invoke('get_cluster_status');
+        const el = document.getElementById('cluster-status');
+        if (cluster.online) {
+          el.textContent = 'Cluster: Online';
+          el.className = 'status online';
+          const models = cluster.models || [];
+          document.getElementById('node-count').textContent = models.length;
+          document.getElementById('models-list').textContent = models.map(m => m.id || m.modelId || 'unknown').join('\n') || 'No models loaded';
+        } else {
+          el.textContent = 'Cluster: Offline';
+          el.className = 'status offline';
+          document.getElementById('node-count').textContent = '0';
+        }
+      } catch {}
+    }
+
+    function renderAgents() {
+      const el = document.getElementById('agent-list');
+      el.innerHTML = AGENTS.map(a =>
+        `<span class="agent-chip">${a}</span>`
+      ).join('');
+    }
+
+    async function startDaemon() {
+      try {
+        const result = await invoke('start_daemon');
+        appendLog('System', result);
+        setTimeout(refreshStatus, 2000);
+      } catch (e) {
+        appendLog('Error', e);
+      }
+    }
+
+    async function stopDaemon() {
+      try {
+        const result = await invoke('stop_daemon');
+        appendLog('System', result);
+        setTimeout(refreshStatus, 1000);
+      } catch (e) {
+        appendLog('Error', e);
+      }
+    }
+
+    function appendLog(source, msg) {
+      const el = document.getElementById('log');
+      const time = new Date().toLocaleTimeString();
+      el.textContent = `[${time}] [${source}] ${msg}\n` + el.textContent;
+      if (el.textContent.length > 10000) el.textContent = el.textContent.slice(0, 10000);
+    }
+
+    renderAgents();
+    refreshStatus();
+    setInterval(refreshStatus, 10000);
+  </script>
+</body>
+</html>

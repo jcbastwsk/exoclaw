@@ -1,0 +1,49 @@
+name = "custody"
+version = "0.1.0"
+description = "HD wallet management — deterministic multi-chain wallets for agent divisions"
+runtime = "node"
+entry = "index.js"
+
+[[tools]]
+name = "derive_wallet"
+description = "Derive a wallet address for a division on any supported chain"
+[tools.params]
+division = { type = "string", required = true, description = "Division name (treasury, crypto-division, trading, etc.)" }
+chain = { type = "string", required = false, description = "Chain: ethereum, base, polygon, solana, bitcoin, tron. Default: all" }
+
+[[tools]]
+name = "check_balance"
+description = "Check on-chain balance for a division wallet"
+[tools.params]
+division = { type = "string", required = true }
+chain = { type = "string", required = false, description = "Default: base" }
+
+[[tools]]
+name = "list_wallets"
+description = "List all division wallets with multi-chain addresses"
+
+[[tools]]
+name = "transfer"
+description = "Send native tokens from one division wallet to an address"
+[tools.params]
+from_division = { type = "string", required = true }
+to_address = { type = "string", required = true }
+amount = { type = "string", required = true, description = "Amount in native units (ETH, SOL, etc.)" }
+chain = { type = "string", required = false, description = "Default: base" }
+reason = { type = "string", required = false }
+
+[[tools]]
+name = "transfer_between_divisions"
+description = "Transfer native tokens between two division wallets"
+[tools.params]
+from_division = { type = "string", required = true }
+to_division = { type = "string", required = true }
+amount = { type = "string", required = true }
+chain = { type = "string", required = false }
+
+[[tools]]
+name = "distribute_treasury"
+description = "Distribute treasury funds to divisions weighted by CLAW earnings"
+[tools.params]
+chain = { type = "string", required = false }
+reserve_percent = { type = "number", required = false, description = "Fraction to keep in reserve (0-1). Default: 0.2" }

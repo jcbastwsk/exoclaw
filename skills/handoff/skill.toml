@@ -1,0 +1,17 @@
+name = "handoff"
+version = "0.1.0"
+description = "Agent-to-agent handoff propagation with depth limits and cooldowns"
+runtime = "node"
+entry = "index.js"
+
+[[tools]]
+name = "trigger_handoff"
+description = "Trigger a handoff from one agent to another"
+[tools.params]
+from_agent = { type = "string", required = true }
+to_agent = { type = "string", required = true }
+context = { type = "string", required = false, description = "Context/data to pass to the target agent" }
+
+[[tools]]
+name = "handoff_status"
+description = "Get current handoff status — active chains, cooldowns"

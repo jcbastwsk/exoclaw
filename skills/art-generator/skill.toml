@@ -1,0 +1,22 @@
+name = "art-generator"
+version = "0.1.0"
+description = "Local SDXL image generation — parse prompts, queue generation, gallery management"
+runtime = "node"
+entry = "index.js"
+
+[[tools]]
+name = "generate_image"
+description = "Generate an image from a text prompt using local SDXL"
+[tools.params]
+prompt = { type = "string", required = true }
+title = { type = "string", required = false }
+style = { type = "string", required = false }
+width = { type = "number", required = false }
+height = { type = "number", required = false }
+seed = { type = "number", required = false }
+
+[[tools]]
+name = "list_art"
+description = "List recent generated artwork"
+[tools.params]
+limit = { type = "number", required = false }

@@ -1,0 +1,232 @@
+#!/usr/bin/env bash
+# ExoClaw CLI — Wrapper around OpenFang with ExoClaw branding + shortcuts
+set -euo pipefail
+
+VERSION="0.1.0"
+EXOCLAW_DIR="$HOME/.exoclaw"
+OPENFANG_DIR="$HOME/.openfang"
+OPENFANG_BIN="${OPENFANG_DIR}/bin/openfang"
+SKILLS_DIR="$(cd "$(dirname "$0")/../skills" && pwd)"
+AGENTS_DIR="$(cd "$(dirname "$0")/../agents" && pwd)"
+
+# Colors
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+CYAN='\033[0;36m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+log() { echo -e "${CYAN}[exoclaw]${NC} $1"; }
+err() { echo -e "${RED}[exoclaw]${NC} $1" >&2; }
+ok()  { echo -e "${GREEN}[exoclaw]${NC} $1"; }
+
+# ── Commands ──
+
+cmd_version() {
+  echo "ExoClaw v${VERSION}"
+}
+
+cmd_help() {
+  cat <<EOF
+ExoClaw v${VERSION} — Market intelligence + trading on OpenFang
+
+Usage: exoclaw <command> [args]
+
+Commands:
+  init          Full setup — install OpenFang + skills + agents + env
+  start         Start OpenFang daemon with ExoClaw skills
+  stop          Stop the OpenFang daemon
+  status        Show daemon status, cluster health, agent count
+
+  market [src]  Quick market data pull (default: crypto)
+  trade         Show recent trade signals
+  wallet [div]  Show wallet addresses and balances
+  brain         Brain orchestrator status
+
+  skill list    List installed skills
+  skill install Install a skill from ./skills/
+  agent list    List configured agents
+  agent run     Run a single agent report
+
+  burst [secs]  Rapid-fire all agents (default: 60s)
+  logs          Tail the log file
+
+  -- <args>     Pass-through to openfang directly
+
+EOF
+}
+
+cmd_init() {
+  log "Initializing ExoClaw..."
+
+  # Check for openfang
+  if [ ! -f "$OPENFANG_BIN" ]; then
+    log "OpenFang not found. Install it first:"
+    echo "  curl -fsSL https://openfang.dev/install.sh | sh"
+    echo ""
+    log "Then run 'exoclaw init' again."
+    exit 1
+  fi
+
+  ok "OpenFang found at ${OPENFANG_BIN}"
+
+  # Install skills
+  log "Installing ExoClaw skills..."
+  for skill_dir in "$SKILLS_DIR"/*/; do
+    skill_name=$(basename "$skill_dir")
+    if [ -f "${skill_dir}/skill.toml" ]; then
+      log "  Installing skill: ${skill_name}"
+      # Copy to OpenFang skills directory
+      mkdir -p "${OPENFANG_DIR}/skills/${skill_name}"
+      cp -r "${skill_dir}"* "${OPENFANG_DIR}/skills/${skill_name}/"
+      # Install npm deps if package.json exists
+      if [ -f "${OPENFANG_DIR}/skills/${skill_name}/package.json" ]; then
+        (cd "${OPENFANG_DIR}/skills/${skill_name}" && npm install --production --silent 2>/dev/null) || true
+      fi
+    fi
+  done
+  ok "Skills installed"
+
+  # Install agents
+  log "Installing ExoClaw agents..."
+  mkdir -p "${OPENFANG_DIR}/agents"
+  for agent_file in "$AGENTS_DIR"/*.toml; do
+    if [ -f "$agent_file" ]; then
+      agent_name=$(basename "$agent_file" .toml)
+      cp "$agent_file" "${OPENFANG_DIR}/agents/"
+      log "  Agent: ${agent_name}"
+    fi
+  done
+  ok "Agents installed"
+
+  # Create .env template if missing
+  if [ ! -f "${EXOCLAW_DIR}/.env" ]; then
+    mkdir -p "$EXOCLAW_DIR"
+    cat > "${EXOCLAW_DIR}/.env" <<'ENVEOF'
+# ExoClaw Environment
+# Copy this to ~/.exoclaw/.env and fill in your values
+
+# Inference
+EXO_API=http://localhost:52415
+MLX_API=http://localhost:8899
+
+# Custody (HD wallet mnemonic — KEEP SECRET)
+# CUSTODY_MNEMONIC=
+
+# Telegram
+# LOVERHORSE_BOT_TOKEN=
+# ARTHUR_BOT_TOKEN=
+
+# APIs (optional)
+# ALCHEMY_API_KEY=
+# MOLTBOOK_API_KEY=
+# GOOGLE_PLACES_API_KEY=
+ENVEOF
+    log "Created ${EXOCLAW_DIR}/.env — edit it with your keys"
+  fi
+
+  ok "ExoClaw initialized! Run 'exoclaw start' to launch."
+}
+
+cmd_start() {
+  if [ ! -f "$OPENFANG_BIN" ]; then
+    err "OpenFang not installed. Run 'exoclaw init' first."
+    exit 1
+  fi
+
+  # Load env
+  [ -f "${EXOCLAW_DIR}/.env" ] && set -a && source "${EXOCLAW_DIR}/.env" && set +a
+
+  log "Starting OpenFang daemon..."
+  "$OPENFANG_BIN" start --skills-dir "${OPENFANG_DIR}/skills" --agents-dir "${OPENFANG_DIR}/agents" "$@"
+}
+
+cmd_stop() {
+  if [ -f "$OPENFANG_BIN" ]; then
+    "$OPENFANG_BIN" stop
+  fi
+}
+
+cmd_status() {
+  if [ -f "$OPENFANG_BIN" ]; then
+    "$OPENFANG_BIN" status
+  else
+    err "OpenFang not installed"
+  fi
+  echo ""
+  log "Skills: $(ls -d "${OPENFANG_DIR}/skills"/*/ 2>/dev/null | wc -l | tr -d ' ') installed"
+  log "Agents: $(ls "${OPENFANG_DIR}/agents"/*.toml 2>/dev/null | wc -l | tr -d ' ') configured"
+}
+
+cmd_market() {
+  local source="${1:-crypto}"
+  [ -f "${EXOCLAW_DIR}/.env" ] && set -a && source "${EXOCLAW_DIR}/.env" && set +a
+
+  # Quick market data via skill
+  node -e "
+    const skill = require('${OPENFANG_DIR}/skills/market-data-pro/index.js');
+    skill.activate({ log: () => {} });
+    const fn = skill.tools['fetch_${source}'] || skill.tools.fetch_all;
+    fn({ sources: '${source}' }).then(d => console.log(typeof d === 'string' ? d : JSON.stringify(d, null, 2))).catch(e => console.error(e.message));
+  " 2>/dev/null || err "Failed to fetch ${source} data"
+}
+
+cmd_wallet() {
+  local division="${1:-}"
+  [ -f "${EXOCLAW_DIR}/.env" ] && set -a && source "${EXOCLAW_DIR}/.env" && set +a
+
+  node -e "
+    const skill = require('${OPENFANG_DIR}/skills/custody/index.js');
+    skill.activate({ log: () => {} });
+    if ('${division}') {
+      skill.tools.check_balance({ division: '${division}', chain: 'base' })
+        .then(d => console.log(JSON.stringify(d, null, 2)))
+        .catch(e => console.error(e.message));
+    } else {
+      skill.tools.list_wallets()
+        .then(d => console.log(JSON.stringify(d, null, 2)))
+        .catch(e => console.error(e.message));
+    }
+  " 2>/dev/null || err "Wallet check failed"
+}
+
+cmd_brain() {
+  [ -f "${EXOCLAW_DIR}/.env" ] && set -a && source "${EXOCLAW_DIR}/.env" && set +a
+
+  node -e "
+    const skill = require('${OPENFANG_DIR}/skills/brain-orchestrator/index.js');
+    skill.activate({ log: () => {} });
+    skill.tools.brain_state().then(d => console.log(JSON.stringify(d, null, 2))).catch(e => console.error(e.message));
+  " 2>/dev/null || err "Brain status failed"
+}
+
+cmd_logs() {
+  local logdir="${EXOCLAW_DIR}/logs"
+  local today=$(date +%Y-%m-%d)
+  if [ -f "${logdir}/${today}.log" ]; then
+    tail -f "${logdir}/${today}.log"
+  else
+    err "No logs for today at ${logdir}/${today}.log"
+  fi
+}
+
+# ── Dispatch ──
+
+case "${1:-help}" in
+  version|--version|-v) cmd_version ;;
+  help|--help|-h) cmd_help ;;
+  init)    cmd_init ;;
+  start)   shift; cmd_start "$@" ;;
+  stop)    cmd_stop ;;
+  status)  cmd_status ;;
+  market)  shift; cmd_market "${1:-crypto}" ;;
+  trade)   log "Trade signals: use 'exoclaw -- signal list'" ;;
+  wallet)  shift; cmd_wallet "${1:-}" ;;
+  brain)   cmd_brain ;;
+  burst)   shift; log "Burst mode: ${1:-60}s"; "$OPENFANG_BIN" burst --duration "${1:-60}" 2>/dev/null || err "Burst failed" ;;
+  logs)    cmd_logs ;;
+  skill)   shift; "$OPENFANG_BIN" skill "$@" ;;
+  agent)   shift; "$OPENFANG_BIN" agent "$@" ;;
+  --)      shift; "$OPENFANG_BIN" "$@" ;;
+  *)       err "Unknown command: $1"; cmd_help; exit 1 ;;
+esac

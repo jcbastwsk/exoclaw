@@ -1,0 +1,32 @@
+name = "trade-signals"
+version = "0.1.0"
+description = "Signal parsing, storage, and risk enforcement for automated trading"
+runtime = "node"
+entry = "index.js"
+
+[[tools]]
+name = "parse_signals"
+description = "Parse <SIGNALS> tags from agent report text"
+[tools.params]
+text = { type = "string", required = true }
+agent_id = { type = "string", required = true }
+division = { type = "string", required = false }
+
+[[tools]]
+name = "store_signal"
+description = "Store a trade signal for processing"
+[tools.params]
+type = { type = "string", required = true, description = "swap, supply, or prediction" }
+asset = { type = "string", required = true }
+chain = { type = "string", required = false }
+direction = { type = "string", required = false }
+size_usd = { type = "number", required = false }
+confidence = { type = "number", required = true }
+params = { type = "object", required = false }
+
+[[tools]]
+name = "enforce_risk"
+description = "Check if a signal passes risk limits for its division"
+[tools.params]
+division = { type = "string", required = true }
+size_usd = { type = "number", required = true }
